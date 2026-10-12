@@ -1,0 +1,111 @@
+# `toonify` CLI (v0.1.0) Detailed Requirements & Architecture Specification
+
+This technical specification defines the functional, structural, and performance boundaries of `toonify` v0.1.0. It is authored for deterministic interpretation by both human engineers and autonomous AI agents.
+
+---
+
+## 1. System Input/Output & Lifecycle
+
+### 1.1 Input Stream Resolution & TTY Detection
+To prevent blocking hangs when executed in non-interactive agent loops or shell pipelines:
+
+1. **Positional Argument (`[FILE]`):**
+   * If provided, attempt to open and read from this path.
+   * If file does not exist or lacks read permissions, abort immediately with exit code `1`.
+2. **Standard Input (`stdin`):**
+   * If `[FILE]` is omitted, inspect `stdin`.
+   * If `stdin` is connected to a TTY (interactive terminal session), print usage information to `stderr` and exit with code `1`.
+   * If `stdin` is piped or redirected, buffer/stream standard input into the JSON parser.
+
+### 1.2 Process Exit Codes
+Diagnostics, metrics, and error logs are strictly isolated to `stderr`. `stdout` MUST NEVER contain non-TOON characters when exit code is `0`.
+
+| Exit Code | Identifier | Trigger Condition |
+| :---: | :--- | :--- |
+| `0` | `EXIT_SUCCESS` | Successful JSON parsing and TOON serialization. |
+| `1` | `EXIT_USAGE_ERROR` | Unknown flag, invalid argument, or input file not found. |
+| `2` | `EXIT_PARSE_ERROR` | Malformed JSON input or invalid UTF-8 sequence. |
+| `3` | `EXIT_PATH_ERROR` | Target path specified by `--root` does not exist in JSON. |
+| `4` | `EXIT_IO_ERROR` | Write failure on output path (e.g. disk full, permission denied). |
+
+---
+
+## 2. Serialization Specification (`toon-core`)
+
+### 2.1 Primitive Value Mapping
+
+| JSON Type | Context | TOON Output | Constraints |
+| :--- | :--- | :--- | :--- |
+| **Null** | Key-Value / List | `null` | Lowercase literal. |
+| **Null** | Tabular Cell | *(empty string)* | Output as empty field (e.g., `1,,true`). |
+| **Boolean** | Any | `true` / `false` | Lowercase literal. |
+| **Number** | Any | `123`, `45.67` | Normalized decimal format. Exponent representations are expanded. |
+| **String** (Unquoted) | Any | `active`, `user_1` | Allowed if matching unquoted regex pattern. |
+| **String** (Quoted) | Any | `"Hello, world\n"` | Wrapped in `"..."` with internal quotes escaped (`\"`). |
+
+#### Unquoted Identifier Rule
+A string MUST be emitted without quotes if and only if it matches:
+```regex
+^[a-zA-Z0-9_\-\./@]+$
+```
+If the string contains spaces, commas (`,`), colons (`:`), quotes (`"`), brackets (`[`/`]`), braces (`{`/`}`), or equals keywords (`true`, `false`, `null`), it MUST be enclosed in double quotes.
+
+### 2.2 Tabular Array Transformation (`[N]{...}:`)
+Array nodes are evaluated using the following decision tree:
+
+1. **Empty Array:**
+   * Emit `key[0]:`.
+2. **Homogeneity Assessment:**
+   * If all items are JSON objects (key-value maps), qualify for tabular representation.
+   * If the array contains primitives or mixed types, fallback to YAML-like list items:
+     ```text
+     items[3]:
+       - 1
+       - "two"
+       - status: active
+     ```
+3. **Column Key Resolution:**
+   * **When `--fields` is provided:** Strictly use the given keys in declared order.
+   * **When `--fields` is omitted:** Traverse elements in index order; preserve the first-seen insertion order of all unique keys across elements.
+4. **Header Declaration:**
+   * Output `key[N]{col1,col2,...}:` indented according to tree depth.
+5. **Row Serialization:**
+   * Each row is indented by `depth + indent_size`.
+   * Values are serialized as comma-separated values matching column positions.
+   * If a key is missing or `null` in an element, emit an empty value (e.g., `val1,,val3`).
+
+---
+
+## 3. Subtree & Projection Engine
+
+### 3.1 Dot-Notation Subtree Traversal (`--root <PATH>`)
+* Navigates nested objects and arrays using dot separators (e.g. `data.users.0.records`).
+* Integer tokens resolve to zero-based array indices.
+* If any segment in the path cannot be resolved, execution terminates with `EXIT_PATH_ERROR` (3).
+
+### 3.2 Field Projection (`--fields <FIELDS>`)
+* Accepts a comma-delimited list of field names.
+* Drops all undeclared keys from tabular arrays during serialization.
+* Does not alter scalar keys outside of tabular arrays.
+
+---
+
+## 4. Observability & Metrics (`--stats`)
+
+When `--stats` is present, the following summary is appended to `stderr` upon completion:
+
+```text
+[toonify::stats]
+  Raw Bytes:       12,450 B -> 4,820 B (-61.28%)
+  Est. Tokens:     3,112 -> 1,205 (-61.28%) [heuristic: ~4 bytes/token]
+  Elapsed Time:    1.42 ms
+```
+
+---
+
+## 5. Non-Functional & Performance Requirements
+
+1. **Startup Latency:** Cold start execution under 15ms on modern x86_64 / aarch64 hardware.
+2. **Memory Footprint:** Peak RSS under 30MB when processing payloads up to 10MB.
+3. **Deterministic Output:** Given identical input bytes and flag configurations, output MUST be bit-identical across architectures.
+4. **Cross-Platform Compatibility:** Self-contained static binaries for Linux (`x86_64-musl`, `aarch64`), macOS (`x86_64`, `aarch64`), and Windows (`x86_64`).

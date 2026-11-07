@@ -1,9 +1,11 @@
 # toonify
 
-> Ultra-fast, single-binary CLI filter that compresses JSON into [TOON](https://gitlab.com/your-group/toonify) for token-efficient LLM contexts and AI agents.
+Ultra-fast, single-binary CLI filter that compresses JSON into [TOON](https://gitlab.com/your-group/toonify) for token-efficient LLM contexts and AI agents.
 
 [![pipeline status](https://gitlab.com/your-group/toonify/badges/main/pipeline.svg)](https://gitlab.com/your-group/toonify/-/commits/main)
+
 [![Latest Release](https://gitlab.com/your-group/toonify/-/badges/release.svg)](https://gitlab.com/your-group/toonify/-/releases)
+
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](#license)
 
 `toonify` is a pipeline-native CLI filter designed to sit between REST API outputs and LLM prompt inputs. By transforming repetitive JSON object arrays into compact tabular TOON declarations (`[N]{fields}:`), it strips syntax redundancy and reduces token consumption by **30% to 60%**.
@@ -17,13 +19,10 @@
 curl -s "https://api.github.com/repos/rust-lang/rust/issues?per_page=3" | toonify
 ```
 
-### 2. File Conversion
+### 2. File Input
 ```bash
-# Print directly to stdout
+# Read a file and print TOON to stdout
 toonify payload.json
-
-# Write to a file
-toonify payload.json -o payload.toon
 ```
 
 ### 3. Key Projection & Statistics
@@ -48,7 +47,7 @@ cat large_response.json | toonify --fields id,title,state --stats
 }
 ```
 
-### Output: TOON (`payload.toon`)
+### Output: TOON
 ```text
 status: ok
 users[3]{id,name,role}:
@@ -70,7 +69,6 @@ Arguments:
   [FILE]  Path to input JSON file (reads from stdin if omitted)
 
 Options:
-  -o, --output <PATH>    Write output to <PATH> instead of stdout
   -r, --root <PATH>      Dot-notated path to the root JSON element to convert (e.g. "data.items")
   -f, --fields <FIELDS>  Comma-separated list of keys to include in table representations
   -i, --indent <NUM>     Indentation spaces [default: 2]
@@ -86,15 +84,16 @@ Options:
 When using `toonify` within agentic workflows (e.g., Claude Code, Cursor, MCP Bash tools, LangChain Exec):
 
 1. **Clean Pipelines:** `toonify` strictly emits the converted output to `stdout`. All diagnostic messages and `--stats` output go to `stderr`, preventing prompt pollution.
-2. **Subtree Filtering:** When querying expansive APIs, combine `--root` and `--fields` to eliminate unwanted metadata before feeding the context to the model:
+2. **Subtree Filtering:** When querying expansive APIs, use `--root` and `--fields` as needed to eliminate unwanted metadata before feeding the context to the model:
    ```bash
-   gh api /orgs/my-org/repos | toonify --root "." --fields name,stargazers_count,forks_count
+   gh api /orgs/my-org/repos | toonify --fields name,stargazers_count,forks_count
    ```
 3. **Exit Code Conventions:**
    * `0`: Success.
    * `1`: Invalid arguments / file not found.
    * `2`: Malformed JSON input. Fallback or retry request.
    * `3`: Target `--root` path does not exist.
+   * `4`: Failed to write TOON output to stdout.
 
 ---
 

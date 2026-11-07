@@ -50,7 +50,7 @@ Usage/errors/diagnostics -----------------------> stderr
 
 ### 3.1 CLI and Input Resolver
 
-The CLI layer parses `[FILE]` and the documented options (`--root`, `--fields`, `--indent`, `--stats`, help, and version). It validates arguments before starting conversion where practical.
+The CLI layer parses `[FILE]` and the documented options: `-r` / `--root`, `-f` / `--fields`, `-i` / `--indent`, `--stats`, `-h` / `--help`, and `-V` / `--version`. Indentation defaults to two spaces. It validates arguments before starting conversion where practical.
 
 The input resolver uses the positional file when supplied. Otherwise it checks whether stdin is a TTY: a TTY produces usage on stderr and exit code 1; piped or redirected stdin is passed to the parser. The selected input is counted in raw bytes for `--stats`.
 
@@ -146,7 +146,7 @@ The architecture deliberately leaves parser choice and whole-input buffering ver
 
 Before release, tests should be derived from the requirements and cover:
 
-- Input source selection, TTY behavior, argument validation, and each exit code.
+- Input source selection, TTY behavior, argument validation, short options, the two-space default indentation, and each exit code.
 - Valid and invalid UTF-8/JSON, duplicate keys, trailing data, valid surrogate pairs, and unpaired surrogates in strings and member names.
 - Root traversal through objects and arrays, escaped path characters, invalid indices, and missing paths.
 - Primitive formatting, string quoting/escaping, exact number normalization, nested objects, empty values, tabular arrays, projection order, and mixed arrays, including string quoting in mixed arrays. Cover nested-uniform columns, null cells, non-uniform key sets, array-valued columns, empty objects, and missing projected fields.

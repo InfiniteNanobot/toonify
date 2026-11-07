@@ -70,12 +70,14 @@ Arguments:
 
 Options:
   -r, --root <PATH>      Dot-notated path to the root JSON element to convert (e.g. "data.items")
-  -f, --fields <FIELDS>  Comma-separated list of keys to include in table representations
+  -f, --fields <FIELDS>  Comma-separated keys to retain in object arrays
   -i, --indent <NUM>     Indentation spaces [default: 2]
       --stats            Print compression stats (bytes and estimated token delta) to stderr
   -h, --help             Print help
   -V, --version          Print version
 ```
+
+`--fields` projects each non-empty array of objects, including nested object arrays, before choosing its output form. It retains existing keys in the specified order without adding missing keys. Depending on the projected values, the array is emitted in tabular or list form. Objects that are not elements of an object array are not directly projected.
 
 ---
 

@@ -119,6 +119,8 @@ When `--stats` is present, the following summary is appended to `stderr` upon co
 
 ## 5. Non-Functional & Performance Requirements
 
+The performance thresholds below are provisional targets, not universal pass/fail guarantees. Any release performance report MUST include the measurement environment (CPU, OS, and build configuration), exact input size and structure, and measurement method.
+
 1. **Startup Latency:** Cold start execution under 15ms on modern x86_64 / aarch64 hardware.
 2. **Memory Footprint:** Peak RSS under 30MB when processing payloads up to 10MB.
 3. **Deterministic Output:** Given identical input bytes and flag configurations, output MUST be bit-identical across architectures.

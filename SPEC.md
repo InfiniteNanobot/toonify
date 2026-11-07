@@ -96,6 +96,7 @@ Array nodes are evaluated using the following decision tree:
 
 ### 3.2 Field Projection (`--fields <FIELDS>`)
 * Accepts a comma-delimited list of field names.
+* Field names are used exactly as provided; leading and trailing whitespace is not trimmed. Empty list elements and duplicate field names are invalid arguments and terminate with `EXIT_USAGE_ERROR` (1).
 * Drops all undeclared keys from tabular arrays during serialization.
 * Does not alter scalar keys outside of tabular arrays.
 

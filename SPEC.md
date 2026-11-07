@@ -24,7 +24,7 @@ Diagnostics, metrics, and error logs are strictly isolated to `stderr`. `stdout`
 | :---: | :--- | :--- |
 | `0` | `EXIT_SUCCESS` | Successful JSON parsing and TOON serialization. |
 | `1` | `EXIT_USAGE_ERROR` | Unknown flag, invalid argument, or input file not found. |
-| `2` | `EXIT_PARSE_ERROR` | Malformed JSON input, invalid UTF-8 sequence, or duplicate member names in a JSON object. |
+| `2` | `EXIT_PARSE_ERROR` | Malformed JSON input (including non-whitespace data after the single JSON value), invalid UTF-8 sequence, or duplicate member names in a JSON object. |
 | `3` | `EXIT_PATH_ERROR` | Target path specified by `--root` does not exist in JSON. |
 | `4` | `EXIT_IO_ERROR` | Failure writing serialized TOON output to stdout (e.g. broken pipe or disk error). Stdout is the only output destination in v0.1.0. |
 

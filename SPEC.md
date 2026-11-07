@@ -60,7 +60,7 @@ Strings that do not match the pattern MUST be quoted. Matching strings MUST be q
 * Emit each non-empty object member as `key: value`; serialize object keys using the string quoting rules above.
 * Serialize nested objects as indented members one level below their parent.
 * Emit a root scalar directly using the primitive value mapping above.
-* Emit an empty object as `{}`.
+* Emit an empty object as an empty document at the root, `key:` as an object member, and `-` as a list item. A root empty object produces no stdout bytes and is a successful serialization.
 
 ### 2.2 Tabular Array Transformation (`[N]{...}:`)
 Array nodes are evaluated using the following decision tree:

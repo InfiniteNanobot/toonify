@@ -58,7 +58,7 @@ The output destination is stdout only. The serializer's output is written there;
 
 ### 3.2 JSON Parser and Validated Value
 
-The parser consumes exactly one complete JSON value, allowing only JSON whitespace before or after it. Invalid UTF-8, malformed JSON, trailing non-whitespace data, and duplicate member names in an object are parse errors (exit code 2).
+The parser consumes exactly one complete JSON value, allowing only JSON whitespace before or after it. Invalid UTF-8, malformed JSON, trailing non-whitespace data, duplicate member names in an object, and unpaired surrogates in strings or member names are parse errors (exit code 2). Valid escaped surrogate pairs decode to their corresponding Unicode scalar values.
 
 The parsed representation must retain enough information to satisfy serialization:
 
@@ -105,7 +105,7 @@ The conversion pipeline reports failures using the exit-code mapping in `SPEC.md
 | --- | --- |
 | 0 | Parsing and serialization completed successfully. |
 | 1 | CLI argument error, unknown flag, input file open failure, or invalid `--root` escape. |
-| 2 | Invalid UTF-8, malformed/incomplete JSON, trailing data, or duplicate object member. |
+| 2 | Invalid UTF-8, malformed/incomplete JSON, trailing data, duplicate object member, or unpaired surrogate in a string or member name. |
 | 3 | `--root` cannot resolve a member or array index. |
 | 4 | Writing serialized output to stdout failed. |
 
@@ -147,7 +147,7 @@ The architecture deliberately leaves parser choice and whole-input buffering ver
 Before release, tests should be derived from the requirements and cover:
 
 - Input source selection, TTY behavior, argument validation, and each exit code.
-- Valid and invalid UTF-8/JSON, duplicate keys, and trailing data.
+- Valid and invalid UTF-8/JSON, duplicate keys, trailing data, valid surrogate pairs, and unpaired surrogates in strings and member names.
 - Root traversal through objects and arrays, escaped path characters, invalid indices, and missing paths.
 - Primitive formatting, string quoting/escaping, exact number normalization, nested objects, empty values, tabular arrays, projection order, and mixed arrays, including string quoting in mixed arrays. Cover nested-uniform columns, null cells, non-uniform key sets, array-valued columns, empty objects, and missing projected fields.
 - Stdout/stderr separation, output write errors, and stats calculations including edge cases.

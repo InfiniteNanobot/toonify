@@ -24,7 +24,7 @@ Diagnostics, metrics, and error logs are strictly isolated to `stderr`. `stdout`
 | :---: | :--- | :--- |
 | `0` | `EXIT_SUCCESS` | Successful JSON parsing and TOON serialization. |
 | `1` | `EXIT_USAGE_ERROR` | Unknown flag, invalid argument, or input file not found. |
-| `2` | `EXIT_PARSE_ERROR` | Malformed JSON input (including non-whitespace data after the single JSON value), invalid UTF-8 sequence, or duplicate member names in a JSON object. |
+| `2` | `EXIT_PARSE_ERROR` | Malformed JSON input (including non-whitespace data after the single JSON value), invalid UTF-8 sequence, duplicate member names in a JSON object, or an unpaired surrogate in a JSON string or member name. |
 | `3` | `EXIT_PATH_ERROR` | Target path specified by `--root` does not exist in JSON. |
 | `4` | `EXIT_IO_ERROR` | Failure writing serialized TOON output to stdout (e.g. broken pipe or disk error). Stdout is the only output destination in v0.1.0. |
 
@@ -44,6 +44,8 @@ Diagnostics, metrics, and error logs are strictly isolated to `stderr`. `stdout`
 | **String** (Quoted) | Any | `"Hello, world\n"` | Wrapped in `"..."` with quotes and backslashes escaped. |
 
 Numbers MUST preserve their exact decimal value without conversion to floating point. Expand exponent notation, remove insignificant leading integer zeros and trailing fractional zeros, omit a decimal point when no fractional digits remain, and normalize negative zero to `0` (e.g. `1.0` and `1e0` become `1`; `-0.00` becomes `0`).
+
+JSON strings and member names MUST represent Unicode scalar values. A valid escaped surrogate pair is decoded to its corresponding scalar value; an unpaired surrogate is a parse error (exit code `2`).
 
 Quoted strings MUST escape `"` as `\"` and `\` as `\\`. Use JSON's short escape forms for newline, carriage return, tab, backspace, and form feed. Other U+0000–U+001F control characters MUST use `\u00XX` with uppercase hexadecimal digits. All other Unicode characters MUST be emitted as UTF-8 without escaping.
 

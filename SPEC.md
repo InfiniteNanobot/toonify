@@ -72,7 +72,7 @@ Array nodes are evaluated using the following decision tree:
      ```text
      items[3]:
        - 1
-       - "two"
+       - two
        - status: active
      ```
 3. **Column Key Resolution:**

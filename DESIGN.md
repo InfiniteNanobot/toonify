@@ -90,7 +90,7 @@ The serialization rules include:
 - Emit object members as `key: value`, indent nested objects one level, emit an empty object as `{}`, and emit a root scalar directly.
 - Emit an empty nested array as `key[0]:` and an empty root array as `[]`.
 - Emit an object array in tabular form using `key[N]{columns}:`; omit the key for a root array. Rows use comma delimiters and the configured indentation.
-- Emit arrays containing primitives or mixed types as YAML-like list items, as shown in `SPEC.md`; omit the key from a root array header. The layout of nested or empty compound list items remains unresolved.
+- Emit arrays containing primitives or mixed types as YAML-like list items, as shown in `SPEC.md`; omit the key from a root array header. Apply the same string quoting rules to list items as elsewhere. The layout of nested or empty compound list items remains unresolved.
 - Emit missing and null table cells as empty fields, but an empty string as `""`.
 - Quote strings according to the identifier rule and quote numeric-looking strings and the literals `true`, `false`, and `null`.
 - Escape quoted strings as specified, and normalize numbers to exact non-exponent decimal form.
@@ -149,7 +149,7 @@ Before release, tests should be derived from the requirements and cover:
 - Input source selection, TTY behavior, argument validation, and each exit code.
 - Valid and invalid UTF-8/JSON, duplicate keys, and trailing data.
 - Root traversal through objects and arrays, escaped path characters, invalid indices, and missing paths.
-- Primitive formatting, string quoting/escaping, exact number normalization, nested objects, empty values, tabular arrays, projection order, and mixed arrays.
+- Primitive formatting, string quoting/escaping, exact number normalization, nested objects, empty values, tabular arrays, projection order, and mixed arrays, including string quoting in mixed arrays.
 - Stdout/stderr separation, output write errors, and stats calculations including edge cases.
 - Golden output equality on every supported architecture.
 - Performance measurements using recorded and reproducible workloads.

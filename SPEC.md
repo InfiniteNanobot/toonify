@@ -90,7 +90,7 @@ Array nodes are evaluated using the following decision tree:
 
 ### 3.1 Dot-Notation Subtree Traversal (`--root <PATH>`)
 * Navigates nested objects and arrays using dot separators (e.g. `data.users.0.records`).
-* Integer tokens resolve to zero-based array indices.
+* Token resolution depends on the current node: on arrays, integer tokens resolve to zero-based indices; on objects, tokens (including integer tokens) resolve to exact key names.
 * If any segment in the path cannot be resolved, execution terminates with `EXIT_PATH_ERROR` (3).
 
 ### 3.2 Field Projection (`--fields <FIELDS>`)

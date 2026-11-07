@@ -126,4 +126,4 @@ The performance thresholds below are provisional targets, not universal pass/fai
 1. **Startup Latency:** Cold start execution under 15ms on modern x86_64 / aarch64 hardware.
 2. **Memory Footprint:** Peak RSS under 30MB when processing payloads up to 10MB.
 3. **Deterministic Output:** Given identical input bytes and flag configurations, output MUST be bit-identical across architectures.
-4. **Cross-Platform Compatibility:** Self-contained static binaries for Linux (`x86_64-musl`, `aarch64`), macOS (`x86_64`, `aarch64`), and Windows (`x86_64`).
+4. **Cross-Platform Compatibility:** Statically linked Linux binaries for `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl`. macOS (`x86_64`, `aarch64`) and Windows (`x86_64`) binaries MUST be self-contained and require no separately installed application runtime; linking OS-provided system libraries is allowed.

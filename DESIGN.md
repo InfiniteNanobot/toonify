@@ -89,6 +89,7 @@ The serialization rules include:
 
 - Emit object members as `key: value`, indent nested objects one level, emit an empty object as `{}`, and emit a root scalar directly.
 - Emit an empty array as `key: []` for an object member, `[]` at the root, and `- [0]:` as a list item.
+- Emit a non-empty primitive array inline as `key[N]: value1,value2,...`, omitting the key at the root. Emit an array of primitive arrays as list items under a length header, with each inner array inline after `- [M]:`.
 - Assess object arrays after projection. Use tabular form only for non-empty objects with identical key sets and columns that are uniformly primitive or recursively nested-uniform objects, subject to the upstream positional exception. Otherwise use list form.
 - Emit tabular arrays using `key[N]{columns}:`; omit the key for a root array. Nested-uniform objects use nested field groups; rows contain primitive leaves in depth-first header order, separated by commas and indented one level. Emit null as `null` and an empty string as `""`.
 - Emit non-uniform object arrays as list items according to upstream TOON §9.4 and §10. Apply the same string quoting rules to list items as elsewhere. Other array layouts remain subject to the project specification.
@@ -149,7 +150,7 @@ Before release, tests should be derived from the requirements and cover:
 - Input source selection, TTY behavior, argument validation, short options, the two-space default indentation, and each exit code.
 - Valid and invalid UTF-8/JSON, duplicate keys, trailing data, valid surrogate pairs, and unpaired surrogates in strings and member names.
 - Root traversal through objects and arrays, escaped path characters, invalid indices, and missing paths.
-- Primitive formatting, string quoting/escaping, exact number normalization, nested objects, empty values, tabular arrays, projection order, and mixed arrays, including string quoting in mixed arrays. Cover empty arrays at the root, as object members, and as list items; nested-uniform columns; null cells; non-uniform key sets; array-valued columns; empty objects; and missing projected fields.
+- Primitive formatting, string quoting/escaping, exact number normalization, nested objects, empty values, tabular arrays, projection order, and mixed arrays, including string quoting in mixed arrays. Cover primitive arrays at the root and as object members, arrays of primitive arrays including empty inner arrays, nested-uniform columns, null cells, non-uniform key sets, array-valued columns, empty objects, and missing projected fields. Cover empty arrays at the root, as object members, and as list items.
 - Stdout/stderr separation, output write errors, and stats calculations including edge cases.
 - Golden output equality on every supported architecture.
 - Performance measurements using recorded and reproducible workloads.
@@ -163,7 +164,7 @@ The following decisions are not settled by `SPEC.md` and `README.md`; they shoul
 1. **CLI argument details:** Are extra positional arguments rejected? What values/range are valid for `--indent`? What do help/version do when combined with invalid options? These behaviors should be specified before implementation relies on them.
 2. **Input read failures:** Which exit code applies if a file opens but reading it fails, or stdin returns an I/O error? `SPEC.md` currently assigns no code for these failures.
 3. **JSON ordering:** Must ordinary object members preserve input order? Is object order part of deterministic output, or should members be sorted? How should a parser expose this order?
-4. **Nested value layout:** How are arrays/objects rendered as object member values and list items beyond the specified empty-array and object-array cases, particularly objects in mixed arrays? `SPEC.md` gives a list example but does not fully define these compound-value layouts.
+4. **Nested value layout:** How are arrays/objects rendered as object member values and list items beyond the specified empty-array, primitive-array, and object-array cases, particularly objects in mixed arrays? `SPEC.md` gives a list example but does not fully define these compound-value layouts.
 5. **Table header quoting:** How are column names represented when they contain table-header delimiters? The output rules for empty objects and missing projected fields follow the list-form and projection rules above.
 6. **Path syntax:** What do empty `--root`, `"."`, leading/trailing dots, or empty object keys mean? How are trailing or consecutive separators interpreted?
 7. **Projection syntax:** How can a field name containing a comma be expressed, if it is supported at all?

@@ -76,6 +76,7 @@ Array nodes are evaluated using the following decision tree:
    * Each row is indented by `depth + indent_size`.
    * Values are serialized as comma-separated values matching column positions.
    * If a key is missing or `null` in an element, emit an empty value (e.g., `val1,,val3`).
+   * An empty string MUST be emitted as `""` to distinguish it from an empty cell.
 
 ---
 

@@ -39,9 +39,11 @@ Diagnostics, metrics, and error logs are strictly isolated to `stderr`. `stdout`
 | **Null** | Key-Value / List | `null` | Lowercase literal. |
 | **Null** | Tabular Cell | *(empty string)* | Output as empty field (e.g., `1,,true`). |
 | **Boolean** | Any | `true` / `false` | Lowercase literal. |
-| **Number** | Any | `123`, `45.67` | Normalized decimal format. Exponent representations are expanded. |
+| **Number** | Any | `123`, `45.67` | Exact decimal value in normalized, non-exponent form. |
 | **String** (Unquoted) | Any | `active`, `user_1` | Allowed if matching unquoted regex pattern. |
 | **String** (Quoted) | Any | `"Hello, world\n"` | Wrapped in `"..."` with quotes and backslashes escaped. |
+
+Numbers MUST preserve their exact decimal value without conversion to floating point. Expand exponent notation, remove insignificant leading integer zeros and trailing fractional zeros, omit a decimal point when no fractional digits remain, and normalize negative zero to `0` (e.g. `1.0` and `1e0` become `1`; `-0.00` becomes `0`).
 
 Quoted strings MUST escape `"` as `\"` and `\` as `\\`. Use JSON's short escape forms for newline, carriage return, tab, backspace, and form feed. Other U+0000–U+001F control characters MUST use `\u00XX` with uppercase hexadecimal digits. All other Unicode characters MUST be emitted as UTF-8 without escaping.
 

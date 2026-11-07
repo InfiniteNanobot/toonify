@@ -53,6 +53,12 @@ A string MUST be emitted without quotes if and only if it matches:
 If the string contains spaces, commas (`,`), colons (`:`), quotes (`"`), brackets (`[`/`]`), braces (`{`/`}`), or equals keywords (`true`, `false`, `null`), it MUST be enclosed in double quotes.
 Strings that match the JSON number grammar, or exactly equal `true`, `false`, or `null`, MUST also be enclosed in double quotes, even if they match the unquoted identifier pattern.
 
+#### Object and Root Value Serialization
+* Emit each non-empty object member as `key: value`; serialize object keys using the string quoting rules above.
+* Serialize nested objects as indented members one level below their parent.
+* Emit a root scalar directly using the primitive value mapping above.
+* Emit an empty object as `{}`.
+
 ### 2.2 Tabular Array Transformation (`[N]{...}:`)
 Array nodes are evaluated using the following decision tree:
 

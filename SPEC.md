@@ -41,7 +41,9 @@ Diagnostics, metrics, and error logs are strictly isolated to `stderr`. `stdout`
 | **Boolean** | Any | `true` / `false` | Lowercase literal. |
 | **Number** | Any | `123`, `45.67` | Normalized decimal format. Exponent representations are expanded. |
 | **String** (Unquoted) | Any | `active`, `user_1` | Allowed if matching unquoted regex pattern. |
-| **String** (Quoted) | Any | `"Hello, world\n"` | Wrapped in `"..."` with internal quotes escaped (`\"`). |
+| **String** (Quoted) | Any | `"Hello, world\n"` | Wrapped in `"..."` with quotes and backslashes escaped. |
+
+Quoted strings MUST escape `"` as `\"` and `\` as `\\`. Use JSON's short escape forms for newline, carriage return, tab, backspace, and form feed. Other U+0000–U+001F control characters MUST use `\u00XX` with uppercase hexadecimal digits. All other Unicode characters MUST be emitted as UTF-8 without escaping.
 
 #### Unquoted Identifier Rule
 A string MUST be emitted without quotes if and only if it matches:

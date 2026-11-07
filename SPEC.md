@@ -66,6 +66,7 @@ Array nodes are evaluated using the following decision tree:
 
 1. **Empty Array:**
    * Emit `key[0]:`.
+   * For a root-level empty array, emit `[]`.
 2. **Homogeneity Assessment:**
    * If all items are JSON objects (key-value maps), qualify for tabular representation.
    * If the array contains primitives or mixed types, fallback to YAML-like list items:
@@ -80,6 +81,7 @@ Array nodes are evaluated using the following decision tree:
    * **When `--fields` is omitted:** Traverse elements in index order; preserve the first-seen insertion order of all unique keys across elements.
 4. **Header Declaration:**
    * Output `key[N]{col1,col2,...}:` indented according to tree depth.
+   * For a root-level array, omit `key`, yielding `[N]{col1,col2,...}:` for an object array or `[N]:` followed by list items for a mixed array.
 5. **Row Serialization:**
    * Each row is indented by `depth + indent_size`.
    * Values are serialized as comma-separated values matching column positions.

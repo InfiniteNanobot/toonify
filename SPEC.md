@@ -37,7 +37,7 @@ Diagnostics, metrics, and error logs are strictly isolated to `stderr`. `stdout`
 | JSON Type | Context | TOON Output | Constraints |
 | :--- | :--- | :--- | :--- |
 | **Null** | Key-Value / List | `null` | Lowercase literal. |
-| **Null** | Tabular Cell | *(empty string)* | Output as empty field (e.g., `1,,true`). |
+| **Null** | Tabular Cell | `null` | Lowercase literal. |
 | **Boolean** | Any | `true` / `false` | Lowercase literal. |
 | **Number** | Any | `123`, `45.67` | Exact decimal value in normalized, non-exponent form. |
 | **String** (Unquoted) | Any | `active`, `user_1` | Allowed if matching unquoted regex pattern. |
@@ -66,26 +66,23 @@ Array nodes are evaluated using the following decision tree:
 1. **Empty Array:**
    * Emit `key[0]:`.
    * For a root-level empty array, emit `[]`.
-2. **Homogeneity Assessment:**
-   * If all items are JSON objects (key-value maps), qualify for tabular representation.
-   * If the array contains primitives or mixed types, fallback to YAML-like list items:
+2. **Projection:** Apply `--fields`, if supplied, to each non-empty array whose elements are all objects before assessing its shape, as specified in §3.2.
+3. **Tabular Assessment:** An array qualifies for tabular form only if every element is a non-empty object with the same set of keys, and every column is either:
+   * **Uniform primitive:** every value is a primitive (string, number, boolean, or null); or
+   * **Nested uniform:** every value is a non-empty object with the same set of keys, and every sub-column recursively meets one of these two conditions.
+   Arrays containing empty objects, differing key sets, array-valued columns, empty-object columns, or columns mixing objects and primitives do not qualify. Follow [upstream TOON §9.3](https://github.com/toon-format/spec/blob/main/SPEC.md#93-arrays-of-objects--tabular-form) for tabular detection and the positional exception in §9.4.
+4. **Tabular Header and Rows:**
+   * Emit `key[N]{col1,col2,...}:`, omitting `key` for a root array. Use the first object's member order for fields, including nested fields; represent a nested-uniform column as `column{subfields}` recursively.
+   * Emit one row per object, indented one level below the header. Each row contains comma-separated primitive leaf values in depth-first header order. Emit null as `null` and an empty string as `""`.
+5. **List Form for Non-Uniform Objects:**
+   * When an object array does not qualify for tabular form, emit a list header and one item per element according to [upstream TOON §9.4 and §10](https://github.com/toon-format/spec/blob/main/SPEC.md#94-mixed-and-non-uniform-arrays--list-form). A non-empty object's first field appears on the hyphen line; an empty object is a bare `-`.
+   * For mixed arrays, primitive list items use the same string quoting rules as other contexts:
      ```text
      items[3]:
        - 1
        - two
        - status: active
      ```
-3. **Column Key Resolution:**
-   * **When `--fields` is provided:** Strictly use the given keys in declared order.
-   * **When `--fields` is omitted:** Traverse elements in index order; preserve the first-seen insertion order of all unique keys across elements.
-4. **Header Declaration:**
-   * Output `key[N]{col1,col2,...}:` indented according to tree depth.
-   * For a root-level array, omit `key`, yielding `[N]{col1,col2,...}:` for an object array or `[N]:` followed by list items for a mixed array.
-5. **Row Serialization:**
-   * Each row is indented by `depth + indent_size`.
-   * Values are serialized as comma-separated values matching column positions.
-   * If a key is missing or `null` in an element, emit an empty value (e.g., `val1,,val3`).
-   * An empty string MUST be emitted as `""` to distinguish it from an empty cell.
 
 ---
 
@@ -100,8 +97,9 @@ Array nodes are evaluated using the following decision tree:
 ### 3.2 Field Projection (`--fields <FIELDS>`)
 * Accepts a comma-delimited list of field names.
 * Field names are used exactly as provided; leading and trailing whitespace is not trimmed. Empty list elements and duplicate field names are invalid arguments and terminate with `EXIT_USAGE_ERROR` (1).
-* Drops all undeclared keys from tabular arrays during serialization.
-* Does not alter scalar keys outside of tabular arrays.
+* Before array shape assessment, applies to each non-empty array whose elements are all objects, including such arrays nested within other values. In each element, retain only the declared keys that are present, in declared order; do not create missing keys or replace them with null.
+* Apply the same rule recursively to object arrays retained within selected values. Ordinary objects outside object-array elements, and elements of mixed arrays, are not directly projected.
+* The projected array may use tabular or list form according to §2.2.
 
 ---
 

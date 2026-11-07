@@ -13,7 +13,7 @@ If this document and `SPEC.md` differ, `SPEC.md` is authoritative. Items that ca
 ### Goals
 
 - Read one JSON value from a named file or piped/redirected stdin; reject interactive stdin when no file is given.
-- Optionally select a subtree and project fields from tabular object arrays.
+- Optionally select a subtree and project fields from object arrays before choosing their output form.
 - Serialize the selected value as deterministic, compact TOON to stdout.
 - Keep diagnostics and optional statistics on stderr.
 - Return the specified exit code for usage, parse, path, and output errors.
@@ -77,9 +77,9 @@ Without `--root`, the complete parsed value is selected. The selector does not m
 
 ### 3.4 Field Projection
 
-`--fields` is parsed as an exact comma-delimited sequence. Names are not trimmed; empty entries and duplicate names are usage errors (exit code 1). For tabular object arrays, the supplied order defines the columns and undeclared members are omitted. Without `--fields`, columns are the unique member names in first-seen order across array elements.
+`--fields` is parsed as an exact comma-delimited sequence. Names are not trimmed; empty entries and duplicate names are usage errors (exit code 1). Before assessing an object array's shape, project each element to the specified members that exist, in the specified order; do not create missing members. Apply the same rule recursively to retained nested object arrays.
 
-Projection applies only to tabular arrays; it does not remove ordinary object members or change scalar values outside those arrays.
+Projection applies to non-empty arrays whose elements are all objects, whether their projected form is tabular or a list. It does not directly project ordinary objects outside object-array elements or elements of mixed arrays.
 
 ### 3.5 TOON Serializer
 
@@ -89,9 +89,9 @@ The serialization rules include:
 
 - Emit object members as `key: value`, indent nested objects one level, emit an empty object as `{}`, and emit a root scalar directly.
 - Emit an empty nested array as `key[0]:` and an empty root array as `[]`.
-- Emit an object array in tabular form using `key[N]{columns}:`; omit the key for a root array. Rows use comma delimiters and the configured indentation.
-- Emit arrays containing primitives or mixed types as YAML-like list items, as shown in `SPEC.md`; omit the key from a root array header. Apply the same string quoting rules to list items as elsewhere. The layout of nested or empty compound list items remains unresolved.
-- Emit missing and null table cells as empty fields, but an empty string as `""`.
+- Assess object arrays after projection. Use tabular form only for non-empty objects with identical key sets and columns that are uniformly primitive or recursively nested-uniform objects, subject to the upstream positional exception. Otherwise use list form.
+- Emit tabular arrays using `key[N]{columns}:`; omit the key for a root array. Nested-uniform objects use nested field groups; rows contain primitive leaves in depth-first header order, separated by commas and indented one level. Emit null as `null` and an empty string as `""`.
+- Emit non-uniform object arrays as list items according to upstream TOON §9.4 and §10. Apply the same string quoting rules to list items as elsewhere. Other array layouts remain subject to the project specification.
 - Quote strings according to the identifier rule and quote numeric-looking strings and the literals `true`, `false`, and `null`.
 - Escape quoted strings as specified, and normalize numbers to exact non-exponent decimal form.
 
@@ -118,11 +118,11 @@ The exact diagnostic wording, whether stats are printed after a failure, how par
 For identical input bytes and flag values, output must be byte-identical across supported architectures. Achieving that requires:
 
 - Exact decimal processing and explicit string escaping, independent of host floating-point formatting and locale.
-- Stable object-member and inferred-column ordering.
+- Stable object-member and table-column ordering.
 - Stable UTF-8 encoding, newline, indentation, and delimiter behavior.
 - No architecture-dependent iteration order or platform-specific formatting in serialized output.
 
-`SPEC.md` defines first-seen ordering for inferred columns but does not fully define ordering of ordinary object members or the source ordering guarantee of the JSON parser. Those details must be resolved before claiming full conformance.
+`SPEC.md` defines table-column order from the first projected object, but does not fully define ordering of ordinary object members or the source ordering guarantee of the JSON parser. Those details must be resolved before claiming full conformance.
 
 Recommended resolution: preserve ordinary object members in input order and require an order-preserving parser. This makes output stable for identical input bytes without introducing a sorting rule; adopting this recommendation requires a corresponding decision in `SPEC.md`.
 
@@ -149,7 +149,7 @@ Before release, tests should be derived from the requirements and cover:
 - Input source selection, TTY behavior, argument validation, and each exit code.
 - Valid and invalid UTF-8/JSON, duplicate keys, and trailing data.
 - Root traversal through objects and arrays, escaped path characters, invalid indices, and missing paths.
-- Primitive formatting, string quoting/escaping, exact number normalization, nested objects, empty values, tabular arrays, projection order, and mixed arrays, including string quoting in mixed arrays.
+- Primitive formatting, string quoting/escaping, exact number normalization, nested objects, empty values, tabular arrays, projection order, and mixed arrays, including string quoting in mixed arrays. Cover nested-uniform columns, null cells, non-uniform key sets, array-valued columns, empty objects, and missing projected fields.
 - Stdout/stderr separation, output write errors, and stats calculations including edge cases.
 - Golden output equality on every supported architecture.
 - Performance measurements using recorded and reproducible workloads.
@@ -164,7 +164,7 @@ The following decisions are not settled by `SPEC.md` and `README.md`; they shoul
 2. **Input read failures:** Which exit code applies if a file opens but reading it fails, or stdin returns an I/O error? `SPEC.md` currently assigns no code for these failures.
 3. **JSON ordering:** Must ordinary object members preserve input order? Is object order part of deterministic output, or should members be sorted? How should a parser expose this order?
 4. **Nested value layout:** How are arrays/objects rendered as object member values and list items, particularly empty nested arrays and objects in mixed arrays? `SPEC.md` gives a list example but does not fully define these compound-value layouts.
-5. **Tabular edge cases:** What is the output for arrays of empty objects, zero projected columns, or `--fields` names absent from every row? How are column names represented when they contain table-header delimiters?
+5. **Table header quoting:** How are column names represented when they contain table-header delimiters? The output rules for empty objects and missing projected fields follow the list-form and projection rules above.
 6. **Path syntax:** What do empty `--root`, `"."`, leading/trailing dots, or empty object keys mean? How are trailing or consecutive separators interpreted?
 7. **Projection syntax:** How can a field name containing a comma be expressed, if it is supported at all?
 8. **Failure output:** Are partial TOON bytes allowed on stdout after a late serialization/write failure? Is atomic output required despite stdout being the only destination?
@@ -175,3 +175,4 @@ The following decisions are not settled by `SPEC.md` and `README.md`; they shoul
 
 - [`SPEC.md`](SPEC.md): normative v0.1.0 requirements.
 - [`README.md`](README.md): user-facing CLI examples and installation guidance.
+- [Upstream TOON specification](https://github.com/toon-format/spec/blob/main/SPEC.md): table and list form rules referenced by `SPEC.md`.

@@ -66,8 +66,9 @@ Strings that do not match the pattern MUST be quoted. Matching strings MUST be q
 Array nodes are evaluated using the following decision tree:
 
 1. **Empty Array:**
-   * Emit `key[0]:`.
+   * For an object member, emit `key: []`.
    * For a root-level empty array, emit `[]`.
+   * For an empty array as a list item, emit `- [0]:`.
 2. **Projection:** Apply `--fields`, if supplied, to each non-empty array whose elements are all objects before assessing its shape, as specified in §3.2.
 3. **Tabular Assessment:** An array qualifies for tabular form only if every element is a non-empty object with the same set of keys, and every column is either:
    * **Uniform primitive:** every value is a primitive (string, number, boolean, or null); or

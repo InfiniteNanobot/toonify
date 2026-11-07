@@ -48,12 +48,11 @@ Numbers MUST preserve their exact decimal value without conversion to floating p
 Quoted strings MUST escape `"` as `\"` and `\` as `\\`. Use JSON's short escape forms for newline, carriage return, tab, backspace, and form feed. Other U+0000–U+001F control characters MUST use `\u00XX` with uppercase hexadecimal digits. All other Unicode characters MUST be emitted as UTF-8 without escaping.
 
 #### Unquoted Identifier Rule
-A string MUST be emitted without quotes if and only if it matches:
+A string MAY be emitted without quotes only if it matches:
 ```regex
 ^[a-zA-Z0-9_\-\./@]+$
 ```
-If the string contains spaces, commas (`,`), colons (`:`), quotes (`"`), brackets (`[`/`]`), braces (`{`/`}`), or equals keywords (`true`, `false`, `null`), it MUST be enclosed in double quotes.
-Strings that match the JSON number grammar, or exactly equal `true`, `false`, or `null`, MUST also be enclosed in double quotes, even if they match the unquoted identifier pattern.
+Strings that do not match the pattern MUST be quoted. Matching strings MUST be quoted if they match the JSON number grammar or exactly equal `true`, `false`, or `null`; all other matching strings MUST be unquoted.
 
 #### Object and Root Value Serialization
 * Emit each non-empty object member as `key: value`; serialize object keys using the string quoting rules above.

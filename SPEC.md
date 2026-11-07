@@ -108,10 +108,12 @@ When `--stats` is present, the following summary is appended to `stderr` upon co
 
 ```text
 [toonify::stats]
-  Raw Bytes:       12,450 B -> 4,820 B (-61.28%)
-  Est. Tokens:     3,112 -> 1,205 (-61.28%) [heuristic: ~4 bytes/token]
+  Raw Bytes:       12,450 B -> 4,820 B (-61.29%)
+  Est. Tokens:     3,112 -> 1,205 (-61.29%) [heuristic: ~4 bytes/token]
   Elapsed Time:    1.42 ms
 ```
+
+`Raw Bytes` reports input bytes read followed by UTF-8 TOON bytes written to stdout; diagnostics are excluded. The percentage is `(output_bytes - input_bytes) / input_bytes * 100`, rounded to two decimal places. Each token estimate is the corresponding byte count divided by four and rounded down. `Elapsed Time` covers input reading through completion of TOON output and excludes writing the stats summary.
 
 ---
 

@@ -39,25 +39,37 @@ Diagnostics, metrics, and error logs are strictly isolated to `stderr`. `stdout`
 | **Null** | Key-Value / List | `null` | Lowercase literal. |
 | **Null** | Tabular Cell | `null` | Lowercase literal. |
 | **Boolean** | Any | `true` / `false` | Lowercase literal. |
-| **Number** | Any | `123`, `45.67` | Exact decimal value in normalized, non-exponent form. |
-| **String** (Unquoted) | Any | `active`, `user_1` | Allowed if matching unquoted regex pattern. |
-| **String** (Quoted) | Any | `"Hello, world\n"` | Wrapped in `"..."` with quotes and backslashes escaped. |
+| **Number** | Any | `123`, `45.67`, `1e-7` | Exact decimal value in canonical form defined below. |
+| **String** (Unquoted) | Any | `active`, `user_1` | Allowed only when none of the value-quoting conditions in §2.1 applies. |
+| **String** (Quoted) | Any | `"Hello, world\n"` | Wrapped in `"..."` and escaped according to the rules in §2.1. |
 
-Numbers MUST preserve their exact decimal value without conversion to floating point. Expand exponent notation, remove insignificant leading integer zeros and trailing fractional zeros, omit a decimal point when no fractional digits remain, and normalize negative zero to `0` (e.g. `1.0` and `1e0` become `1`; `-0.00` becomes `0`).
+Numbers MUST preserve their exact decimal value without conversion to binary floating point. Normalize negative zero to `0` and remove insignificant leading and trailing zeros. For zero and values whose absolute value is in the range `1e-6` (inclusive) to `1e21` (exclusive), emit plain decimal notation without an exponent; omit the decimal point when no fractional digits remain. Outside that range, emit normalized scientific notation: one nonzero digit before the decimal point, no insignificant trailing fractional zeros, lowercase `e`, and an explicit sign on the exponent. The exponent MUST use the fewest decimal digits needed, without leading zeros. These rules preserve the exact decimal value; for example, `1.0` and `1e0` become `1`, `-0.00` becomes `0`, `0.000001` stays `0.000001`, `0.0000001` becomes `1e-7`, and `1000000000000000000000` becomes `1e+21`.
 
 JSON strings and member names MUST represent Unicode scalar values. A valid escaped surrogate pair is decoded to its corresponding scalar value; an unpaired surrogate is a parse error (exit code `2`).
 
-Quoted strings MUST escape `"` as `\"` and `\` as `\\`. Use JSON's short escape forms for newline, carriage return, tab, backspace, and form feed. Other U+0000–U+001F control characters MUST use `\u00XX` with uppercase hexadecimal digits. All other Unicode characters MUST be emitted as UTF-8 without escaping.
+Quoted strings and keys MUST escape `\\` as `\\\\`, `"` as `\\"`, newline as `\\n`, carriage return as `\\r`, and tab as `\\t`. Other U+0000–U+001F control characters MUST use `\\uXXXX` with lowercase hexadecimal digits. All other Unicode scalar values MUST be emitted as UTF-8 without escaping.
 
-#### Unquoted Identifier Rule
-A string MAY be emitted without quotes only if it matches:
+#### String Value Quoting
+A string value MUST be quoted if any of the following applies:
+
+- It is empty, or has leading or trailing space or tab.
+- It equals `true`, `false`, or `null`.
+- It is numeric-like, matching `^[+-]?[0-9]+(?:\.[0-9]+)?(?:e[+-]?[0-9]+)?$` case-insensitively using ASCII digits.
+- It contains `:`, `"`, `\\`, `[`, `]`, `{`, `}`, a U+0000–U+001F control character, or the active document delimiter.
+- It starts with `-` or `#`.
+- It is a root primitive starting with U+FEFF.
+
+Otherwise it MUST be emitted without quotes. Unicode, emoji, and strings containing internal (non-leading/trailing) spaces MAY be unquoted when none of these conditions applies.
+
+#### Key Quoting
+Object keys and field names in table headers MUST be emitted without quotes only if they match:
 ```regex
-^[a-zA-Z0-9_\-\./@]+$
+^[A-Za-z_][A-Za-z0-9_.]*$
 ```
-Strings that do not match the pattern MUST be quoted. Matching strings MUST be quoted if they match the JSON number grammar or exactly equal `true`, `false`, or `null`; all other matching strings MUST be unquoted.
+All other keys MUST be quoted and escaped according to the rules above. The string-value quoting rules do not apply to keys.
 
 #### Object and Root Value Serialization
-* Emit each non-empty object member as `key: value`; serialize object keys using the string quoting rules above.
+* Emit each non-empty object member as `key: value`; serialize object keys using the key-quoting rules above.
 * Serialize nested objects as indented members one level below their parent.
 * Emit a root scalar directly using the primitive value mapping above.
 * Emit an empty object as an empty document at the root, `key:` as an object member, and `-` as a list item. A root empty object produces no stdout bytes and is a successful serialization.

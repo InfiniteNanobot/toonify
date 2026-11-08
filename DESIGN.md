@@ -93,8 +93,8 @@ The serialization rules include:
 - Assess object arrays after projection. Use tabular form only for non-empty objects with identical key sets and columns that are uniformly primitive or recursively nested-uniform objects, subject to the upstream positional exception. Otherwise use list form.
 - Emit tabular arrays using `key[N]{columns}:`; omit the key for a root array. Nested-uniform objects use nested field groups; rows contain primitive leaves in depth-first header order, separated by commas and indented one level. Emit null as `null` and an empty string as `""`.
 - Emit non-uniform object arrays as list items according to upstream TOON §9.4 and §10. Apply the same string quoting rules to list items as elsewhere. Other array layouts remain subject to the project specification.
-- Quote strings according to the identifier rule and quote numeric-looking strings and the literals `true`, `false`, and `null`.
-- Escape quoted strings as specified, and normalize numbers to exact non-exponent decimal form.
+- Quote string values according to the upstream value-quoting conditions, including the active document delimiter; quote object keys and table field names according to the separate upstream key-identifier pattern.
+- Escape quoted strings and keys according to upstream TOON §7.1, and normalize numbers to the exact canonical decimal form defined in `SPEC.md`, using exponent notation outside the specified magnitude range.
 
 No sorting, delimiter selection, or implicit fallback beyond the rules above is introduced by this design. Where the specification does not define the exact layout, that behavior remains an open question rather than an implementation assumption.
 
@@ -118,7 +118,7 @@ The exact diagnostic wording, whether stats are printed after a failure, how par
 
 For identical input bytes and flag values, output must be byte-identical across supported architectures. Achieving that requires:
 
-- Exact decimal processing and explicit string escaping, independent of host floating-point formatting and locale.
+- Exact decimal processing, deterministic exponent formatting, and explicit string escaping, independent of host floating-point formatting and locale.
 - Stable object-member and table-column ordering.
 - Stable UTF-8 encoding, newline, indentation, and delimiter behavior.
 - No architecture-dependent iteration order or platform-specific formatting in serialized output.
@@ -150,7 +150,7 @@ Before release, tests should be derived from the requirements and cover:
 - Input source selection, TTY behavior, argument validation, short options, the two-space default indentation, and each exit code.
 - Valid and invalid UTF-8/JSON, duplicate keys, trailing data, valid surrogate pairs, and unpaired surrogates in strings and member names.
 - Root traversal through objects and arrays, escaped path characters, invalid indices, and missing paths.
-- Primitive formatting, string quoting/escaping, exact number normalization, nested objects, empty values, tabular arrays, projection order, and mixed arrays, including string quoting in mixed arrays. Cover primitive arrays at the root and as object members, arrays of primitive arrays including empty inner arrays, nested-uniform columns, null cells, non-uniform key sets, array-valued columns, empty objects at the root, as object members, and as list items, and missing projected fields. Cover empty arrays at the root, as object members, and as list items.
+- Primitive formatting, value and key quoting/escaping (including delimiter-sensitive quoting and control characters), exact number normalization at `1e-6` and `1e21` boundaries and beyond, nested objects, empty values, tabular arrays, projection order, and mixed arrays, including string quoting in mixed arrays. Cover primitive arrays at the root and as object members, arrays of primitive arrays including empty inner arrays, nested-uniform columns, null cells, non-uniform key sets, array-valued columns, empty objects at the root, as object members, and as list items, and missing projected fields. Cover empty arrays at the root, as object members, and as list items.
 - Stdout/stderr separation, output write errors, and stats calculations including edge cases.
 - Golden output equality on every supported architecture.
 - Performance measurements using recorded and reproducible workloads.
@@ -170,7 +170,6 @@ The following decisions are not settled by `SPEC.md` and `README.md`; they shoul
 7. **Projection syntax:** How can a field name containing a comma be expressed, if it is supported at all?
 8. **Failure output:** Are partial TOON bytes allowed on stdout after a late serialization/write failure? Is atomic output required despite stdout being the only destination?
 9. **Stats edge cases:** Are stats emitted on failed conversions? A zero-byte input cannot be a valid JSON value, so the percentage edge case matters only if stats are emitted after a failed parse. What exact rounding rule and locale-independent number formatting are required?
-10. **Conformance scope:** Is interoperability with the upstream TOON specification a requirement, or is `SPEC.md` the complete v0.1.0 format contract?
 
 ## 9. References
 

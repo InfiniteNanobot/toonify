@@ -1,0 +1,28 @@
+stages:
+  - check
+  - test
+
+variables:
+  CARGO_HOME: "$CI_PROJECT_DIR/.cargo-cache"
+
+cache:
+  key: rust-1.100.0
+  paths:
+    - .cargo-cache/
+
+format-and-lint:
+  stage: check
+  image: rust:1.100.0
+  script:
+    - rustup component add rustfmt clippy
+    - cargo fmt --all -- --check
+    - cargo clippy --workspace --all-targets --locked -- -D warnings
+    - git diff --check
+
+native-tests:
+  stage: test
+  image: rust:1.100.0
+  script:
+    - apt-get update && apt-get install -y --no-install-recommends python3
+    - cargo test --workspace --locked
+    - python3 scripts/verify.py target/debug/toonify

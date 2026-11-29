@@ -26,3 +26,4 @@ native-tests:
     - apt-get update && apt-get install -y --no-install-recommends python3
     - cargo test --workspace --locked
     - python3 scripts/verify.py target/debug/toonify
+    - python3 scripts/verify_independent.py target/debug/toonify

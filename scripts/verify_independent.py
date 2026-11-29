@@ -119,7 +119,10 @@ def string_token(value):
               or numeric or any(ord(c) < 32 or c in ':"\\[]{},' for c in value))
     if not quoted:
         return value
-    return '"' + "".join(\n        f"\\\\u{ord(c):04x}" if ord(c) < 32 and c not in "\\n\\r\\t"\n        else json.dumps(c, ensure_ascii=False)[1:-1] for c in value\n    ) + '"'
+    return '"' + "".join(
+        f"\\u{ord(c):04x}" if ord(c) < 32 and c not in "\n\r\t"
+        else json.dumps(c, ensure_ascii=False)[1:-1] for c in value
+    ) + '"'
 
 
 def serializer_checks(binary):

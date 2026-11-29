@@ -318,3 +318,29 @@ fn filenames_can_contain_non_utf8_bytes() {
     assert_eq!(out.stdout, b"42");
     assert!(out.stderr.is_empty());
 }
+
+#[test]
+fn attached_short_values_preserve_embedded_equals_signs() {
+    golden(&["-ra=b"], r#"{"a=b":42}"#, "42");
+    golden(&["-r=a=b"], r#"{"a=b":42}"#, "42");
+    golden(
+        &["-fa=b,id"],
+        r#"[{"id":1,"a=b":2,"drop":3}]"#,
+        "[1]{\"a=b\",id}:\n  2,1",
+    );
+    golden(&["--root=a=b"], r#"{"a=b":42}"#, "42");
+}
+
+#[cfg(unix)]
+#[test]
+fn non_utf8_option_names_are_usage_errors_even_with_help() {
+    use std::os::unix::ffi::OsStringExt;
+    let out = Command::new(env!("CARGO_BIN_EXE_toonify"))
+        .arg("--help")
+        .arg(std::ffi::OsString::from_vec(b"--bad-\xff".to_vec()))
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    assert!(out.stdout.is_empty());
+    assert!(!out.stderr.is_empty());
+}

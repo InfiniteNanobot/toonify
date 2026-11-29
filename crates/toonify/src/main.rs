@@ -32,16 +32,21 @@ fn cli(args: impl IntoIterator<Item = OsString>) -> Result<Cli, Error> {
             positional = true;
             continue;
         }
-        let text = arg.to_str();
-        if !positional && text.is_some_and(|s| s.starts_with('-') && s != "-") {
-            let text = text.unwrap();
-            let (name, inline) = if let Some((name, value)) = text.split_once('=') {
-                (name, Some(value.to_owned()))
-            } else if !text.starts_with("--")
+        if !positional && arg.as_encoded_bytes().starts_with(b"-") && arg != "-" {
+            let text = arg
+                .to_str()
+                .ok_or_else(|| Error::new(1, "options must be valid UTF-8"))?;
+            let (name, inline) = if !text.starts_with("--")
                 && text.len() > 2
                 && matches!(text.as_bytes().get(1), Some(b'r' | b'f' | b'i'))
             {
-                (&text[..2], Some(text[2..].to_owned()))
+                let value = &text[2..];
+                (
+                    &text[..2],
+                    Some(value.strip_prefix('=').unwrap_or(value).to_owned()),
+                )
+            } else if let Some((name, value)) = text.split_once('=') {
+                (name, Some(value.to_owned()))
             } else {
                 (text, None)
             };
@@ -123,9 +128,10 @@ fn run() -> Result<(), Error> {
         toonify::convert(&mut stdin.lock(), &mut output, &cli.options)?
     };
     if cli.stats {
-        io::stderr()
-            .lock()
+        let mut stderr = io::stderr().lock();
+        stderr
             .write_all(toonify::stats(&metrics).as_bytes())
+            .and_then(|()| stderr.flush())
             .map_err(|e| Error::new(4, format!("stderr write failed: {e}")))?;
     }
     Ok(())

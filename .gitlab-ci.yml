@@ -27,3 +27,25 @@ native-tests:
     - cargo test --workspace --locked
     - python3 scripts/verify.py target/debug/toonify
     - python3 scripts/verify_independent.py target/debug/toonify
+
+
+external-conformance:
+  stage: test
+  image: rust:1.100.0
+  variables:
+    TOON_SPEC_REVISION: "07796958fad5af04b9436acbf570a351a890607c"
+  script:
+    - apt-get update && apt-get install -y --no-install-recommends python3 git ca-certificates
+    - cargo build --workspace --locked
+    - mkdir -p external-fixtures
+    - git clone --no-checkout https://github.com/nst/JSONTestSuite.git external-fixtures/json
+    - git -C external-fixtures/json checkout --detach 1ef36fa
+    - git -C external-fixtures/json rev-parse HEAD > external-fixtures/json-revision.txt
+    - git clone --no-checkout https://github.com/toon-format/spec.git external-fixtures/toon
+    - git -C external-fixtures/toon checkout --detach "$TOON_SPEC_REVISION"
+    - python3 scripts/verify_jsonsuite.py target/debug/toonify external-fixtures/json "$(cat external-fixtures/json-revision.txt)"
+    - python3 scripts/verify_upstream.py target/debug/toonify external-fixtures/toon
+  artifacts:
+    when: always
+    paths:
+      - external-fixtures/json-revision.txt

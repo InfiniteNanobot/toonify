@@ -122,4 +122,5 @@ Release targets remain static Linux musl (`x86_64`, `aarch64`), macOS (`x86_64`,
 
 - [`SPEC.md`](SPEC.md): normative requirements and resolved v0.1.0 behavior.
 - [`README.md`](README.md): usage, build, and verification commands.
+- [`VERIFICATION.md`](VERIFICATION.md): recorded verification results, script audit, and limitations.
 - [Pinned upstream TOON specification](https://github.com/toon-format/spec/blob/07796958fad5af04b9436acbf570a351a890607c/SPEC.md): only the referenced layout/quoting rules; no claim of full upstream feature conformance.

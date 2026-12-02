@@ -170,6 +170,8 @@ def serializer_checks(binary):
 
 
 def main():
+    if not __debug__:
+        raise SystemExit("assertions are disabled (python -O); refusing to report a vacuous pass")
     binary = str(Path(sys.argv[1]).resolve())
     parser_checks(binary)
     serializer_checks(binary)

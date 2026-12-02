@@ -115,6 +115,7 @@ Cross-compilation additionally requires a compatible linker. macOS builds requir
 
 - [`SPEC.md`](SPEC.md): normative v0.1.0 behavior, including decisions on previously open questions.
 - [`DESIGN.md`](DESIGN.md): implemented architecture, verification, and performance tradeoffs.
+- [`VERIFICATION.md`](VERIFICATION.md): recorded CI evidence, external conformance results, and verification limits.
 - Layout rules are pinned to TOON 4.4 commit `07796958fad5af04b9436acbf570a351a890607c`. Project exact-number rules take precedence; keyed tabular objects and a decoder are not included.
 
 ## License

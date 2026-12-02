@@ -115,6 +115,7 @@ cargo build --release --locked --target x86_64-unknown-linux-musl
 
 - [`SPEC.ja.md`](SPEC.ja.md)：v0.1.0の規範的な動作と、従来の未確定課題に対する判断。
 - [`DESIGN.ja.md`](DESIGN.ja.md)：実装した構造、検証、性能上のトレードオフ。
+- [`VERIFICATION.ja.md`](VERIFICATION.ja.md)：CIの実行証跡、外部適合性テストの結果、検証の限界。
 - 上流レイアウトはTOON 4.4のコミット `07796958fad5af04b9436acbf570a351a890607c` に固定しています。正確な数値に関するプロジェクト規則を優先し、キー付き表形式オブジェクトとデコーダーは含めません。
 
 ## ライセンス

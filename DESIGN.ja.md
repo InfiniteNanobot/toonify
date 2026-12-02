@@ -120,4 +120,5 @@ Unixでは `python3 scripts/benchmark.py target/release/toonify` で再現可能
 
 - [`SPEC.md`](SPEC.md)：規範的な要件と確定したv0.1.0の挙動。
 - [`README.md`](README.md)：使用法、ビルド、検証コマンド。
+- [`VERIFICATION.ja.md`](VERIFICATION.ja.md)：記録済みの検証結果、検証スクリプトの監査、限界。
 - [固定した上流TOON仕様](https://github.com/toon-format/spec/blob/07796958fad5af04b9436acbf570a351a890607c/SPEC.md)：参照するレイアウト・引用規則のみ。上流の全機能への準拠を意味しません。

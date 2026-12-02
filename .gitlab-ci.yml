@@ -24,28 +24,36 @@ native-tests:
   image: rust:1.100.0
   script:
     - apt-get update && apt-get install -y --no-install-recommends python3
+    - python3 --version
     - cargo test --workspace --locked
     - python3 scripts/verify.py target/debug/toonify
     - python3 scripts/verify_independent.py target/debug/toonify
+    # Regression: the assert-based verifiers must refuse to run under -O.
+    - if python3 -O scripts/verify.py target/debug/toonify; then echo "verify.py ran with assertions disabled"; exit 1; fi
+    - if python3 -O scripts/verify_independent.py target/debug/toonify; then echo "verify_independent.py ran with assertions disabled"; exit 1; fi
 
 
 external-conformance:
   stage: test
   image: rust:1.100.0
   variables:
+    JSON_TEST_SUITE_REVISION: "1ef36fa01286573e846ac449e8683f8833c5b26a"
     TOON_SPEC_REVISION: "07796958fad5af04b9436acbf570a351a890607c"
   script:
     - apt-get update && apt-get install -y --no-install-recommends python3 git ca-certificates
+    - python3 --version
     - cargo build --workspace --locked
     - mkdir -p external-fixtures
     - git clone --no-checkout https://github.com/nst/JSONTestSuite.git external-fixtures/json
-    - git -C external-fixtures/json checkout --detach 1ef36fa
+    - git -C external-fixtures/json checkout --detach "$JSON_TEST_SUITE_REVISION"
     - git -C external-fixtures/json rev-parse HEAD > external-fixtures/json-revision.txt
     - git clone --no-checkout https://github.com/toon-format/spec.git external-fixtures/toon
     - git -C external-fixtures/toon checkout --detach "$TOON_SPEC_REVISION"
-    - python3 scripts/verify_jsonsuite.py target/debug/toonify external-fixtures/json "$(cat external-fixtures/json-revision.txt)"
-    - python3 scripts/verify_upstream.py target/debug/toonify external-fixtures/toon
+    - git -C external-fixtures/toon rev-parse HEAD > external-fixtures/toon-revision.txt
+    - python3 scripts/verify_jsonsuite.py target/debug/toonify external-fixtures/json "$JSON_TEST_SUITE_REVISION"
+    - python3 scripts/verify_upstream.py target/debug/toonify external-fixtures/toon "$TOON_SPEC_REVISION"
   artifacts:
     when: always
     paths:
       - external-fixtures/json-revision.txt
+      - external-fixtures/toon-revision.txt

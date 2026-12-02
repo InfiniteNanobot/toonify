@@ -86,4 +86,6 @@ def verify(binary):
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("assertions are disabled (python -O); refusing to report a vacuous pass")
     verify(str(Path(sys.argv[1] if len(sys.argv) > 1 else "target/release/toonify").resolve()))

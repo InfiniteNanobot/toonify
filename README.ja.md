@@ -2,6 +2,8 @@
 
 # toonify
 
+<img src="Gemini_Generated_Image_eifuiqeifuiqeifu.jpg" alt="toonify のロゴ" width="320">
+
 単一のJSON値を決定的な[TOON](https://github.com/toon-format/spec)へ変換し、LLMコンテキストやエージェントのパイプラインをコンパクトにする、外部依存なしのRust製CLIです。v0.1.0は、ファイル、パイプ入力、部分木選択、オブジェクト配列の射影、バイト／トークン統計に対応します。
 
 一様なオブジェクト配列を、スキーマヘッダーが1つの表に変換します。削減効果は入力構造によって変わり、推定トークン数はバイト数ベースの概算であって実際のトークナイザーの測定ではありません。

@@ -2,6 +2,8 @@ English | [日本語](README.ja.md)
 
 # toonify
 
+<img src="Gemini_Generated_Image_eifuiqeifuiqeifu.jpg" alt="toonify logo" width="320">
+
 A dependency-free Rust CLI that converts one JSON value into deterministic [TOON](https://github.com/toon-format/spec) for compact LLM contexts and agent pipelines. Version 0.1.0 supports files, piped stdin, subtree selection, object-array projection, and byte/token statistics.
 
 Uniform object arrays become tables with a single schema header. Savings depend on the input shape; the estimated token count is a byte-based heuristic, not a tokenizer measurement.

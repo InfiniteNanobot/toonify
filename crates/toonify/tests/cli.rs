@@ -344,3 +344,24 @@ fn non_utf8_option_names_are_usage_errors_even_with_help() {
     assert!(out.stdout.is_empty());
     assert!(!out.stderr.is_empty());
 }
+
+#[test]
+fn wide_rows_in_a_different_member_order_resolve_every_column() {
+    let count = 2000;
+    let member = |i: usize| format!(r#""k{i}":{i}"#);
+    let forward: Vec<_> = (0..count).map(member).collect();
+    let backward: Vec<_> = (0..count).rev().map(member).collect();
+    let input = format!(
+        r#"[{{"n":{{{f}}},"z":0}},{{"z":1,"n":{{{b}}}}}]"#,
+        f = forward.join(","),
+        b = backward.join(","),
+    );
+    let names: Vec<_> = (0..count).map(|i| format!("k{i}")).collect();
+    let cells: Vec<_> = (0..count).map(|i| i.to_string()).collect();
+    let cells = cells.join(",");
+    let expected = format!(
+        "[2]{{n{{{}}},z}}:\n  {cells},0\n  {cells},1",
+        names.join(",")
+    );
+    golden(&[], &input, &expected);
+}

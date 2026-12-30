@@ -1,4 +1,6 @@
 use crate::{json::Value, number};
+use std::borrow::Cow;
+use std::collections::HashMap;
 use std::io::{self, Write};
 
 pub fn serialize(value: &Value<'_>, indent: usize, output: &mut impl Write) -> io::Result<()> {
@@ -142,9 +144,10 @@ impl<W: Write> Encoder<'_, W> {
     }
 
     fn row(&mut self, template: &Value<'_>, value: &Value<'_>, first: &mut bool) -> io::Result<()> {
-        if let Value::Object(members) = template {
-            for (key, field) in members {
-                self.row(field, value.member(key).unwrap(), first)?;
+        if let (Value::Object(members), Value::Object(row)) = (template, value) {
+            let mut lookup = Lookup::new(row);
+            for (position, (key, field)) in members.iter().enumerate() {
+                self.row(field, lookup.get(position, key).unwrap(), first)?;
             }
         } else {
             if !*first {
@@ -157,6 +160,38 @@ impl<W: Write> Encoder<'_, W> {
     }
 }
 
+/// Finds members of one object by name without rescanning it for every column.
+///
+/// Rows usually share the template's member order, so the same position is tried
+/// first. The hash index is built only when the order differs, and is only used
+/// for lookups, so it cannot affect output order.
+struct Lookup<'v, 'a> {
+    members: &'v [(Cow<'a, str>, Value<'a>)],
+    index: Option<HashMap<&'v str, &'v Value<'a>>>,
+}
+
+impl<'v, 'a> Lookup<'v, 'a> {
+    fn new(members: &'v [(Cow<'a, str>, Value<'a>)]) -> Self {
+        Self {
+            members,
+            index: None,
+        }
+    }
+
+    fn get(&mut self, position: usize, key: &str) -> Option<&'v Value<'a>> {
+        if let Some((name, value)) = self.members.get(position)
+            && name == key
+        {
+            return Some(value);
+        }
+        let members = self.members;
+        self.index
+            .get_or_insert_with(|| members.iter().map(|(k, v)| (k.as_ref(), v)).collect())
+            .get(key)
+            .copied()
+    }
+}
+
 fn table(values: &[Value<'_>]) -> bool {
     matches!(values.first(), Some(Value::Object(members)) if !members.is_empty())
         && values.iter().all(|value| uniform(&values[0], value))
@@ -165,11 +200,14 @@ fn table(values: &[Value<'_>]) -> bool {
 fn uniform(template: &Value<'_>, value: &Value<'_>) -> bool {
     match (template, value) {
         (Value::Object(left), Value::Object(right)) => {
+            let mut lookup = Lookup::new(right);
             !left.is_empty()
                 && left.len() == right.len()
-                && left
-                    .iter()
-                    .all(|(k, v)| value.member(k).is_some_and(|other| uniform(v, other)))
+                && left.iter().enumerate().all(|(position, (k, v))| {
+                    lookup
+                        .get(position, k)
+                        .is_some_and(|other| uniform(v, other))
+                })
         }
         _ => template.primitive() && value.primitive(),
     }

@@ -1,5 +1,5 @@
 use crate::json::Value;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 pub fn path_tokens(path: &str) -> Result<Vec<String>, String> {
     let mut tokens = vec![String::new()];
@@ -58,24 +58,32 @@ pub fn select<'v, 'a>(
 }
 
 pub fn project(value: &mut Value<'_>, fields: &[String]) {
+    let order = fields
+        .iter()
+        .enumerate()
+        .map(|(position, name)| (name.as_str(), position))
+        .collect();
+    project_ordered(value, &order);
+}
+
+fn project_ordered(value: &mut Value<'_>, order: &HashMap<&str, usize>) {
     match value {
         Value::Array(values) => {
             if !values.is_empty() && values.iter().all(|v| matches!(v, Value::Object(_))) {
                 for value in values.iter_mut() {
                     if let Value::Object(members) = value {
-                        members.retain(|(key, _)| fields.iter().any(|f| f == key));
-                        members
-                            .sort_by_key(|(key, _)| fields.iter().position(|f| f == key).unwrap());
+                        members.retain(|(key, _)| order.contains_key(key.as_ref()));
+                        members.sort_by_key(|(key, _)| order[key.as_ref()]);
                     }
                 }
             }
             for value in values {
-                project(value, fields);
+                project_ordered(value, order);
             }
         }
         Value::Object(members) => {
             for (_, value) in members {
-                project(value, fields);
+                project_ordered(value, order);
             }
         }
         _ => {}

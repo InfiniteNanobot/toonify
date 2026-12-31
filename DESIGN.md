@@ -72,7 +72,7 @@ The serializer writes incrementally to a supplied writer and never prints diagno
 - Empty arrays emit `[]` at the root, `key: []` as members, or `- [0]:` as list items.
 - Non-empty primitive arrays emit inline under a length header.
 - Tables require non-empty objects with identical key sets and recursively uniform primitive/object columns. Array-valued columns, empty-object columns, or object/primitive mixtures force list form. Different primitive types, including null, may share a column.
-- Table headers use the first projected object's encounter order recursively; each row looks up values in that header order rather than each row object's own order.
+- Table headers use the first projected object's encounter order recursively; each row looks up values in that header order rather than each row object's own order. A lookup tries the same position first and builds a temporary hash index only when the member order differs, so wide rows are not rescanned for every column.
 - An array that is itself a list item uses recursive list form rather than a keyless table. A keyed array field of a list-item object can still be tabular.
 - A non-empty object's first field stands on the hyphen line. With hyphen depth `d`, later fields stand at `d+1` and content opened by the first keyed field at `d+2`. A keyless array header's items instead stand at `d+1`.
 

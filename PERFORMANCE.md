@@ -1,32 +1,40 @@
 English | [日本語](PERFORMANCE.ja.md)
 
-# v0.1.0 Verification Baseline
+# v0.1.0 Performance Record
 
-These are local development results, not a release-wide performance or portability guarantee.
+This document records measured performance of `toonify` v0.1.0. The targets in [`SPEC.md`](SPEC.md) §5 are provisional, not release guarantees. Correctness evidence is recorded separately in [`VERIFICATION.md`](VERIFICATION.md).
 
-## Environment and Method
+The measurements below were taken on the project's former GitLab repository, which is being retired. The repository now lives on GitHub, and the commit hashes and CI identifiers in this document refer to the GitLab history. The pipeline, job and `benchmark.json` artifact are not linked because they may stop being available; the figures in this document are the record.
 
-- CPU: Intel Core Ultra 5 235U; 14 logical CPUs visible.
-- OS: Linux `6.18.33.2-microsoft-standard-WSL2`, x86_64, glibc 2.39.
-- Compiler for measurements: `rustc 1.99.1 (58cf8f9c3 2026-10-13)`.
-- Build: `cargo build --release --locked`, LTO, one codegen unit, stripped binary; no external crates.
-- Command: `python3 scripts/benchmark.py target/release/toonify`.
-- Each workload runs in one new process with file stdin and `/dev/null` stdout. Wall time includes binary process creation through exit, not input generation or Python worker startup.
-- Peak RSS uses Unix `wait4` from a fresh Python worker. It is an **upper bound**, including any inherited pre-exec worker RSS; small processes may therefore be reported at the worker's memory floor. A fresh worker prevents the large input generator's memory from dominating this floor.
-- Inputs and executable pages may already be cached. These are warm-launch measurements, not verified cold-cache startup. Single-run workload times are observations, not statistically stable thresholds.
-- Units below are decimal MB (`1 MB = 1,000,000 bytes`). The script reports exact bytes and SHA-256 hashes.
+## 1. Current Measurement (Rust 1.100.0)
 
-## Recorded Workloads
+| Item | Value |
+| --- | --- |
+| Commit | GitLab commit `17a447c560be41a78672e4c99023c11817b9c209` (branch `perf/optimization`; Rust sources identical to GitLab `main` at `81991bb3`) |
+| Pipeline / job | GitLab CI pipeline #3156065262, `benchmark` job 18669282484 (report was kept as the `benchmark.json` artifact) |
+| Date | 2026-12-05 (UTC) |
+| Compiler | `rustc 1.100.0 (0ef1bc386 2026-11-09)`, image `rust:1.100.0` |
+| Build | `cargo build --release --locked`; LTO, one codegen unit, stripped; no external crates |
+| Machine | GitLab.com SaaS runner: Intel Xeon Platinum 8581C @ 2.10GHz, 2 logical CPUs, Linux 6.12.113 (glibc 2.41 in the image), shared virtual machine |
 
-| Shape | Input bytes | Process elapsed | Peak RSS upper bound |
-| --- | ---: | ---: | ---: |
-| One string with 9,999,998 ASCII `x` characters | 10,000,000 | 20.718 ms | 17.39 MB |
-| Repeated `{"id":12345,"name":"Alice","status":"active"}` rows | 9,999,987 | 103.170 ms | 71.14 MB |
-| Array of 4,999,999 zero values | 9,999,999 | 297.799 ms | 172.04 MB |
+### Method
 
-The median of 20 warm `{}` process launches was 1.0545 ms. This does not establish the under-15-ms **cold-start** target.
+- `python3 scripts/benchmark.py target/release/toonify`. Each workload runs five times; each run is one new process with file stdin and `/dev/null` stdout.
+- Elapsed time covers process creation through exit. It excludes input generation and Python worker startup. Runs are warm (input and executable may be cached), so they say nothing about cold-cache start-up.
+- Peak RSS comes from Unix `wait4`. The kernel reports the larger of the RSS inherited from the spawning Python worker and the executable's own peak. Twenty empty-input (`{}`) runs measure that inherited **floor**. A workload value more than 1 MiB above the floor is the executable's own peak; a value at or below it is only an upper bound.
+- Units are decimal MB (1 MB = 1,000,000 bytes). The JSON report has exact bytes.
 
-Hashes from this run:
+### Results
+
+Measurement floor: **18.97 MB**. Median warm launch of `{}` (20 runs): **1.396 ms**.
+
+| Workload | Input bytes | Elapsed median (min–max) | Peak RSS | Against the 30 MB target |
+| --- | ---: | ---: | ---: | --- |
+| `large_string`: one string of 9,999,998 ASCII `x` | 10,000,000 | 30.121 ms (28.691–31.226) | ≤ 18.80 MB (at floor; upper bound) | met |
+| `uniform_rows`: 217,391 copies of `{"id":12345,"name":"Alice","status":"active"}` | 9,999,987 | 148.001 ms (146.716–149.534) | 71.26 MB | **not met** |
+| `tiny_primitives`: array of 4,999,999 zeros | 9,999,999 | 456.208 ms (449.811–463.627) | 172.26 MB | **not met** |
+
+Input hashes (SHA-256):
 
 ```text
 large_string     aa27eef0f6272bc0b9885e0a47ee9143d3df9f43613a663adc59d8a90b8ccd95
@@ -34,25 +42,57 @@ uniform_rows     0005df3728818f7fa33197b67ac769c83fbf884048ae9de7536f1077f9cee5d
 tiny_primitives  b814837d2ce34ca817021bed2cc671f0fe17256ef55a49619b8e6b14411fb4f9
 ```
 
-The 30 MB RSS target is **not met by this baseline for node-heavy inputs**. Buffering a borrowed-string value tree avoids string copies but not per-value/vector overhead. A compact arena or multi-pass validation/serialization would be follow-up work, with explicit tradeoffs for projection and table discovery. No universal compression ratio is claimed.
+A shared CI runner is not a quiet benchmark machine. Treat the elapsed times as observations, not thresholds. Peak RSS is much less sensitive to machine load.
 
-## Correctness and Portability Checks
+A second run of the same job (GitLab job 18669342766, same runner type) gave the same picture: floor 18.97 MB; `large_string` ≤ 18.93 MB; `uniform_rows` 71.34 MB; `tiny_primitives` 172.18 MB.
 
-- Current pinned Rust 1.100.0: formatting, Clippy with warnings denied, all 23 native Rust tests, and the independent Python verifier passed. The tests and verifier were also rerun in a fresh target directory to rule out stale executables. The previously recorded performance measurements have not been rerun on 1.100.0.
+## 2. Status of the SPEC §5 Targets
 
-- Historical native x86_64 Linux checks: 23 Rust tests passed; formatting and Clippy passed with warnings denied, on both Rust 1.85.0 and 1.99.1, before the toolchain was pinned to 1.100.0. These historical measurements do not establish compatibility or performance for the currently pinned toolchain.
-- The independent Python verifier passed 5,000 seeded decimal cases, control/Unicode preservation, TTY rejection/help bypass, input read errors, stdout write errors, and stats write errors.
-- Linux x86_64 musl: release artifact built and identified as static PIE; the 23 Rust tests and independent verifier passed.
-- Linux aarch64 musl: static release artifact cross-built with `--config 'target.aarch64-unknown-linux-musl.linker="rust-lld"'`; **not executed**, because no ARM runner is available.
-- macOS x86_64/aarch64 and Windows x86_64 MSVC: `cargo check --workspace --locked --target TARGET` passed. Linking and runtime tests were **not** performed; the necessary native SDKs/runners are unavailable here.
-- Pinned upstream encoding fixtures: **128 passed**, **32 skipped** for intentionally unsupported keyed objects or non-comma delimiter options. This is not full upstream conformance or decoder validation. Fixtures were checked out at `07796958fad5af04b9436acbf570a351a890607c`, not executed as code or copied into this repository.
+| Target | Status |
+| --- | --- |
+| Cold start under 15 ms | **Not measured.** The 1.396 ms figure is a warm launch. A cold-cache measurement needs control over the page cache, which the CI runner does not provide. |
+| Peak RSS under 30 MB for inputs up to 10 MB | **Met** for a single large string. **Not met** for node-heavy inputs (71.26 MB and 172.26 MB above). |
+| Bit-identical output across architectures | Not measured here (see `VERIFICATION.md` §7). |
 
-To repeat the optional upstream comparison using a trusted local checkout:
+## 3. Where the Memory Goes
+
+The implementation keeps the whole input buffer and builds a value tree that borrows unescaped strings and number text from it. The buffer costs about the input size (10 MB here). The tree costs a fixed amount per value:
+
+- One value (`json::Value`) is 32 bytes. One object member (name plus value) is 56 bytes. These sizes were read with `std::mem::size_of` on the same type definitions using a local Rust 1.97 build; Rust does not guarantee layout across compiler versions.
+- `tiny_primitives`: 4,999,999 values × 32 bytes ≈ 160 MB, plus the 10 MB buffer ≈ 170 MB, against 172.26 MB measured.
+- `uniform_rows`: each row needs one 32-byte value and a member vector whose first allocation holds four 56-byte members (224 bytes), plus allocator overhead of roughly 16 bytes. 217,391 rows × about 272 bytes ≈ 59 MB, plus the 10 MB buffer ≈ 69 MB, against 71.26 MB measured.
+
+The estimates explain nearly all of the measured peaks, so the gap to the target comes from the per-value tree, not from a leak or an output buffer. Even halving the value size would leave `tiny_primitives` near 90 MB. Meeting 30 MB for node-heavy input would need a design that does not build a per-value tree, for example writing TOON directly from the validated input buffer in a second pass. That is a substantial redesign of serialization and projection. On 2026-12-05 it was decided to record these measurements only and not to optimize in this change. The SPEC §5 targets stay as written and remain provisional.
+
+Elapsed time was not profiled. `tiny_primitives` is the slowest workload per byte, but this record does not attribute that time to a specific function.
+
+## 4. Earlier and Supplementary Measurements
+
+These are kept for comparison. They are not results for the current commit or toolchain.
+
+| Source | Compiler / environment | `large_string` | `uniform_rows` | `tiny_primitives` | `{}` launch median |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Original baseline (single run per workload) | Rust 1.99.1; Intel Core Ultra 5 235U, WSL2 Linux 6.18, glibc 2.39 | 20.718 ms, ≤ 17.39 MB | 103.170 ms, 71.14 MB | 297.799 ms, 172.04 MB | 1.0545 ms |
+| Local cross-check, 2026-12-05 (5 runs, medians) | Rust 1.97.0; Intel Xeon @ 2.10GHz, 2 logical CPUs, Linux 6.18, glibc 2.39; floor 17.06 MB | 29.558 ms, ≤ 17.08 MB | 148.519 ms, 71.34 MB | 541.770 ms, 205.70 MB | 1.568 ms |
+
+`uniform_rows` agrees across all three environments. `tiny_primitives` reached 205.70 MB in the local cross-check against about 172 MB elsewhere; the cause was not investigated. The CI measurement in §1 is the record for Rust 1.100.0.
+
+## 5. Reproducing
 
 ```sh
-python3 scripts/verify_upstream.py target/release/toonify /path/to/toon-format-spec
+cargo build --release --locked
+python3 scripts/benchmark.py target/release/toonify > benchmark.json
 ```
 
-The script rejects a different checkout revision. Numeric CLI cases additionally use the independent decimal oracle, rather than relying solely on upstream fixture values loaded through Python's host numeric types.
+The script requires Unix `wait4`. The `benchmark` job in `.gitlab-ci.yml` runs this script, automatically on `perf/*` branches and manually elsewhere; it is `allow_failure: true` and never gates a merge. The repository has moved to GitHub and has no GitHub workflow yet, so run the commands above locally until CI is set up there.
 
-Cross-architecture golden equality, macOS/Windows executable tests, true cold-start latency, and memory-target optimization remain release-verification work. GitLab CI runs formatting, Clippy, and native Linux tests only, reusing the test-built executable for the Python verifier. It does not build or publish distribution binaries. Its remote execution has not been observed in this local session.
+## 6. Correctness and Portability
+
+Current correctness results (Rust tests, independent oracles, JSONTestSuite and the pinned TOON fixtures) are in [`VERIFICATION.md`](VERIFICATION.md). The following portability checks predate the Rust 1.100.0 pin and have **not** been repeated for the current commit:
+
+- Native x86_64 Linux with Rust 1.85.0 and 1.99.1: formatting, Clippy with warnings denied, and the Rust tests of that time passed.
+- Linux x86_64 musl: release artifact built and identified as static PIE; the Rust tests and the independent verifier passed.
+- Linux aarch64 musl: static release artifact cross-built with `--config 'target.aarch64-unknown-linux-musl.linker="rust-lld"'`; **not executed**, because no ARM runner was available.
+- macOS x86_64/aarch64 and Windows x86_64 MSVC: `cargo check --workspace --locked --target TARGET` passed. Linking and runtime tests were **not** performed.
+
+Cross-architecture golden equality, macOS/Windows/ARM executable tests and cold-start latency remain open. The CI configuration builds no distribution binaries.

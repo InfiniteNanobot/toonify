@@ -13,11 +13,13 @@ The most recent pipeline whose job logs were read in full before this document w
 | Item | Value |
 | --- | --- |
 | Commit | `a860cce88b15d64f87ab937bc099085cdde4c029` |
-| Pipeline | [#3132606744](https://gitlab.com/InfiniteNanobot/toonify/-/pipelines/3132606744) — success |
+| Pipeline | GitLab CI #3132606744 — success |
 | Finished | 2026-11-30 13:07:43 UTC |
-| `format-and-lint` | [job 18488843142](https://gitlab.com/InfiniteNanobot/toonify/-/jobs/18488843142) — success |
-| `native-tests` | [job 18488843145](https://gitlab.com/InfiniteNanobot/toonify/-/jobs/18488843145) — success |
-| `external-conformance` | [job 18488843148](https://gitlab.com/InfiniteNanobot/toonify/-/jobs/18488843148) — success |
+| `format-and-lint` | GitLab CI job 18488843142 — success |
+| `native-tests` | GitLab CI job 18488843145 — success |
+| `external-conformance` | GitLab CI job 18488843148 — success |
+
+These runs were made on the project's former GitLab repository, which is being retired; the repository now lives on GitHub. The pipeline and job pages are not linked because they may stop being available. The IDs are kept for reference, and the results are recorded in this document.
 
 Environment, taken from the job logs:
 
@@ -29,7 +31,7 @@ Environment, taken from the job logs:
 | Python | 3.13.5 (Debian package `3.13.5-1`), standard library only |
 | Git | 2.47.3 |
 
-The commit that adds this document also changes the verification scripts (§6). A document cannot name the commit that contains it, so the final pipeline for that commit, with its job IDs and counts, is recorded in the description of merge request !1.
+The commit that adds this document also changes the verification scripts (§6). A document cannot name the commit that contains it, so the final pipeline for that commit, with its job IDs and counts, was GitLab CI pipeline #3141070873 (success). The scripts fail unless their totals match, so that run means 318 JSONTestSuite files and 134 passed / 26 skipped TOON fixtures (§4). The change was merged as GitLab merge request !1.
 
 ## 2. Rust Tests
 
@@ -115,7 +117,7 @@ Fixture inputs are decoded by Python as floats. A check against the pinned revis
 | JSON syntax and mutation oracle | 1,226 | baseline job log |
 | TOON structure, table and determinism | 608 | baseline job log |
 | JSONTestSuite | 318 | baseline job log |
-| TOON encoder fixtures | 128 (baseline) → 134 (revised script) | baseline log; see MR !1 for the final run |
+| TOON encoder fixtures | 128 (baseline) → 134 (revised script) | baseline log; final run: GitLab CI #3141070873 (§1) |
 | **Sum** | **7,280 (baseline) → 7,286 (revised)** | |
 
 These sums add numbers, input documents and output comparisons of different kinds. They are not test-function counts or code coverage.
@@ -160,8 +162,8 @@ Before committing, the revised scripts were run against the pinned fixtures with
 - **No coverage-guided fuzzing or property-based testing** (planned stage 3-C). Mutation testing is single-byte and seeded, not exhaustive.
 - **No TOON decoder round trip.** Output is checked against goldens and SPEC-derived expectations, not decoded back.
 - **The BOM rejection** in §4.1 is implementation-defined and should be made explicit in SPEC in a later change.
-- **Performance.** The provisional 30 MB peak-RSS target is not met for node-heavy inputs (see [`PERFORMANCE.md`](PERFORMANCE.md)). Measurements have not been repeated with Rust 1.100.0, and cold-start latency has not been measured.
+- **Performance.** The provisional 30 MB peak-RSS target is not met for node-heavy inputs (71.26 MB and 172.26 MB when re-measured with Rust 1.100.0 in GitLab CI; see [`PERFORMANCE.md`](PERFORMANCE.md)). Cold-start latency has not been measured.
 - **Portability.** Only native x86_64 Linux (glibc) runs in CI. Earlier cross-builds (x86_64/aarch64 musl, macOS and Windows compile checks) predate the Rust 1.100.0 pin and are not results for the current commit. macOS, Windows and ARM runtime tests, and byte-identical output across architectures, remain outstanding.
 - **Distribution.** No release binaries, tags or license text files have been produced.
 
-Merging MR !1 into `main` and releasing v0.1.0 are separate steps, and each needs explicit approval.
+Releasing v0.1.0 is a separate step and needs explicit approval.

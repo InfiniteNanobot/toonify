@@ -57,3 +57,22 @@ external-conformance:
     paths:
       - external-fixtures/json-revision.txt
       - external-fixtures/toon-revision.txt
+
+# Measurement only: not a correctness gate. Runs automatically on perf/*
+# branches and can be started manually elsewhere.
+benchmark:
+  stage: test
+  image: rust:1.100.0
+  allow_failure: true
+  rules:
+    - if: '$CI_COMMIT_BRANCH =~ /^perf\//'
+    - when: manual
+  script:
+    - apt-get update && apt-get install -y --no-install-recommends python3
+    - rustc --version
+    - cargo build --release --locked
+    - python3 scripts/benchmark.py target/release/toonify | tee benchmark.json
+  artifacts:
+    when: always
+    paths:
+      - benchmark.json

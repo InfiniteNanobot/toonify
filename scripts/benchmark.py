@@ -11,6 +11,10 @@ import sys
 import tempfile
 import time
 
+RUNS = 5
+# Differences smaller than this are treated as noise around the floor.
+FLOOR_MARGIN_BYTES = 1 << 20
+
 
 def measure(binary, payload):
     with tempfile.TemporaryDirectory() as directory:
@@ -36,6 +40,15 @@ def measure_file(binary, path):
         return {"elapsed_ms": round(elapsed, 3), "peak_rss_upper_bound_bytes": rss}
 
 
+def cpu_model():
+    cpuinfo = Path("/proc/cpuinfo")
+    if cpuinfo.exists():
+        for line in cpuinfo.read_text().splitlines():
+            if line.startswith("model name"):
+                return line.split(":", 1)[1].strip()
+    return platform.processor() or "unknown"
+
+
 def main():
     if not hasattr(os, "wait4"):
         raise SystemExit("Per-process peak RSS measurement requires Unix wait4")
@@ -48,20 +61,35 @@ def main():
         "tiny_primitives": b"[" + b"0," * 4_999_998 + b"0]",
     }
     small = [measure(binary, b"{}") for _ in range(20)]
+    # wait4 reports max(inherited pre-exec RSS, toonify's own peak). The
+    # empty-input runs expose that inherited floor: a workload value at or
+    # below it is only an upper bound, while a value above it is the
+    # executable's own peak.
+    floor = max(x["peak_rss_upper_bound_bytes"] for x in small)
     report = {
         "os": platform.platform(),
-        "cpu": platform.processor() or next((line.split(":", 1)[1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines() if line.startswith("model name")), "unknown") if Path("/proc/cpuinfo").exists() else platform.processor(),
+        "cpu": cpu_model(),
+        "logical_cpus": os.cpu_count(),
         "rustc": subprocess.check_output(["rustc", "--version"], text=True).strip(),
         "build": "cargo build --release --locked; LTO; one codegen unit; stripped",
         "method": "one child per workload from a fresh Python worker; file stdin; stdout /dev/null; wait4 RSS is an upper bound including inherited pre-exec worker RSS; wall time includes binary launch but excludes worker launch; warm filesystem, not cold cache",
         "small_input_launch_ms_median": statistics.median(x["elapsed_ms"] for x in small),
+        "measurement_floor_rss_bytes": floor,
+        "runs_per_workload": RUNS,
         "workloads": {},
     }
     for name, payload in workloads.items():
+        runs = [measure(binary, payload) for _ in range(RUNS)]
+        elapsed = [run["elapsed_ms"] for run in runs]
+        peak = max(run["peak_rss_upper_bound_bytes"] for run in runs)
         report["workloads"][name] = {
             "input_bytes": len(payload),
             "sha256": hashlib.sha256(payload).hexdigest(),
-            **measure(binary, payload),
+            "elapsed_ms_median": statistics.median(elapsed),
+            "elapsed_ms_min": min(elapsed),
+            "elapsed_ms_max": max(elapsed),
+            "peak_rss_upper_bound_bytes": peak,
+            "peak_rss_above_floor": peak > floor + FLOOR_MARGIN_BYTES,
         }
     print(json.dumps(report, indent=2))
 

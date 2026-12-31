@@ -16,19 +16,25 @@ concurrency:
 jobs:
   format-and-lint:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     container: rust:1.100.0
     steps:
       # actions/checkout v7.0.1, pinned by commit.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - run: rustup component add rustfmt clippy
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
   native-tests:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     container: rust:1.100.0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - run: apt-get update && apt-get install -y --no-install-recommends python3
       - run: python3 --version
       - run: cargo test --workspace --locked
@@ -42,12 +48,15 @@ jobs:
 
   external-conformance:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     container: rust:1.100.0
     env:
       JSON_TEST_SUITE_REVISION: "1ef36fa01286573e846ac449e8683f8833c5b26a"
       TOON_SPEC_REVISION: "07796958fad5af04b9436acbf570a351a890607c"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - run: apt-get update && apt-get install -y --no-install-recommends python3 git ca-certificates
       - run: python3 --version
       - run: cargo build --workspace --locked
